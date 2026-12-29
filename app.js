@@ -1,6 +1,6 @@
 'use strict';
 /* PACE Mobile - reads the snapshot that PACE uploads at Day End (via Google Apps Script). Read-only. */
-const APP_VER = '12.0.0';     // change with every upload to GitHub - phones compare it with the online copy
+const APP_VER = '12.1.0';     // change with every upload to GitHub - phones compare it with the online copy
 const $ = (s, el = document) => el.querySelector(s);
 const E = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const inr = (x, d = 2) => (Number(x) || 0).toLocaleString('en-IN', {minimumFractionDigits: d, maximumFractionDigits: d});
@@ -222,6 +222,13 @@ function partyDetail(kind, x) {
 V.cust = arg => partyList('cust', arg);
 V.sup = arg => partyList('sup', arg);
 
+/* average purchase price and margin % on the sale rate (v12.1) - x[5] sale rate, x[6] average purchase price */
+const costLine = x => {
+  if (x[6] === undefined) return '';
+  if (!(x[6] > 0)) return '<div class="m">Cost -</div>';
+  const mg = x[5] > 0 ? Math.round((x[5] - x[6]) / x[5] * 1000) / 10 : null;
+  return `<div class="m">Cost ${r0(x[6])}${mg === null ? '' : ` &middot; <span class="${mg < 0 ? 'red' : ''}">${mg}%</span>`}</div>`;
+};
 V.stock = arg => {
   const f = arg || sessionStorage.getItem('st_f') || 'all', lim = addDays(D.meta.date, 30);
   M.innerHTML = `<div class="sticky"><input id="q" placeholder="Search name, barcode, category" value="${E(sessionStorage.getItem('st_q') || '')}">
@@ -235,7 +242,7 @@ V.stock = arg => {
     if (f === 'exp') r = r.filter(x => x[7] && x[7] <= lim).sort((a, b) => a[7].localeCompare(b[7]));
     $('#sl').innerHTML = r.length ? r.slice(0, 400).map(x => `<div class="row"><div><div class="n">${E(x[1])}</div><div class="m">${E(x[0].toUpperCase())} &middot; ${E(x[2])}${x[3] ? ' &middot; ' + E(x[3]) : ''}
       ${x[7] ? `<span class="tag ${x[7] < D.meta.date ? 'red' : x[7] <= lim ? 'amber' : ''}">exp ${dmy(x[7])}</span>` : ''}</div></div>
-      <div class="r"><b class="${x[4] <= 0 ? 'red' : x[4] <= x[8] ? 'amber' : ''}">${qf(x[4])} pcs</b><div class="m">${r0(x[5])}</div></div></div>`).join('') + (r.length > 400 ? '<div class="empty">Showing first 400 - search to narrow</div>' : '')
+      <div class="r"><b class="${x[4] <= 0 ? 'red' : x[4] <= x[8] ? 'amber' : ''}">${qf(x[4])} pcs</b><div class="m">${r0(x[5])}</div>${costLine(x)}</div></div>`).join('') + (r.length > 400 ? '<div class="empty">Showing first 400 - search to narrow</div>' : '')
       : '<div class="empty">Nothing found</div>';
   };
   $('#q').oninput = draw;

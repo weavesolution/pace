@@ -1,4 +1,4 @@
-const CACHE = 'pace-mobile-v12';   // new name with every version: old cached files are deleted
+const CACHE = 'pace-mobile-v12-1';   // new name with every version: old cached files are deleted
 const SHELL = ['./', './index.html', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
